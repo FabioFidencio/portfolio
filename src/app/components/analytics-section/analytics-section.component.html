@@ -8,40 +8,52 @@
         </p>
         <h2 id="analytics-heading">{{ content().analytics.heading }}</h2>
       </div>
-      <p class="section-lede">{{ content().analytics.lede }}</p>
+      <p class="section-lede">{{ lede() }}</p>
     </div>
 
+    @let current = state();
     <div class="card">
-      <dl class="analytics-metrics">
-        <div class="analytics-metric">
-          <dt>{{ content().analytics.metricPageViews }}</dt>
-          <dd>{{ analytics.pageViews() }}</dd>
-        </div>
-        <div class="analytics-metric">
-          <dt>{{ content().analytics.metricClicks }}</dt>
-          <dd>{{ analytics.clickCount() }}</dd>
-        </div>
-        <div class="analytics-metric">
-          <dt>{{ content().analytics.metricSectionAccesses }}</dt>
-          <dd>{{ analytics.sectionAccessCount() }}</dd>
-        </div>
-      </dl>
-
-      <div class="analytics-breakdown">
-        <h3>{{ content().analytics.sectionsTitle }}</h3>
-        @if (sectionRows().length) {
-          <dl class="analytics-section-list">
-            @for (row of sectionRows(); track row.id) {
-              <div>
-                <dt>{{ row.label }}</dt>
-                <dd>{{ row.count }}</dd>
-              </div>
-            }
-          </dl>
-        } @else {
-          <p>{{ content().analytics.sectionsEmpty }}</p>
+      <div role="status">
+        @if (current.status === 'loading') {
+          <p class="analytics-status">{{ content().analytics.loading }}</p>
+        } @else if (current.status === 'unavailable') {
+          <p class="analytics-status">{{ content().analytics.unavailable }}</p>
         }
       </div>
+
+      @if (current.status === 'ready') {
+        @let format = numberFormat();
+        <dl class="analytics-metrics">
+          <div class="analytics-metric">
+            <dt>{{ content().analytics.metricPageViews }}</dt>
+            <dd>{{ format.format(current.report.pageViews) }}</dd>
+          </div>
+          <div class="analytics-metric">
+            <dt>{{ content().analytics.metricClicks }}</dt>
+            <dd>{{ format.format(current.report.totalClicks) }}</dd>
+          </div>
+          <div class="analytics-metric">
+            <dt>{{ content().analytics.metricSectionAccesses }}</dt>
+            <dd>{{ format.format(current.report.sectionAccessCount) }}</dd>
+          </div>
+        </dl>
+
+        <div class="analytics-breakdown">
+          <h3>{{ content().analytics.sectionsTitle }}</h3>
+          @if (sectionRows().length) {
+            <dl class="analytics-section-list">
+              @for (row of sectionRows(); track row.id) {
+                <div>
+                  <dt>{{ row.label }}</dt>
+                  <dd>{{ format.format(row.count) }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p>{{ content().analytics.sectionsEmpty }}</p>
+          }
+        </div>
+      }
     </div>
   </div>
 </section>

@@ -2587,6 +2587,12 @@ app-root :focus-visible {
 
 /* -------------------------------- Analytics ------------------------------ */
 
+.analytics-status {
+  padding: 20px 24px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
 .analytics-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3483,6 +3489,7 @@ app-root :focus-visible {
     border-left: 0;
   }
 
+  .analytics-status,
   .analytics-metric,
   .analytics-breakdown {
     padding: 16px;

@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { GoogleAnalyticsService } from '@hakimio/ngx-google-analytics';
 import { ga4MeasurementId } from './analytics.config';
 
@@ -21,24 +21,15 @@ export class AnalyticsService {
   private readonly document = inject(DOCUMENT);
   private readonly analytics = inject(GoogleAnalyticsService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly views = signal(0);
-  private readonly clicks = signal(0);
-  private readonly accesses = signal<Record<string, number>>({});
-  private clicksSent = 0;
-
-  readonly pageViews = this.views.asReadonly();
-  readonly clickCount = this.clicks.asReadonly();
-  readonly sectionAccesses = this.accesses.asReadonly();
-  readonly sectionAccessCount = computed(() =>
-    Object.values(this.sectionAccesses()).reduce((total, count) => total + count, 0),
-  );
+  private started = false;
+  private pendingClicks = 0;
 
   start(): void {
     const window = this.document.defaultView;
-    if (!window || this.pageViews()) return;
+    if (!window || this.started) return;
+    this.started = true;
 
     // The published Google tag already sends the landing page view.
-    this.views.set(1);
 
     const sections = new Map<string, SectionExposure>();
     const elements = this.document.querySelectorAll('main section[id]');
@@ -95,7 +86,7 @@ export class AnalyticsService {
       if (event.defaultPrevented || !(event.target instanceof Element)) return;
       const control = event.target.closest(CONTROL_SELECTOR);
       if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
-      this.clicks.update((count) => count + 1);
+      this.pendingClicks += 1;
 
       // Only same-document navigation qualifies as a section access.
       if (!(control instanceof HTMLAnchorElement) || control.hasAttribute('download') ||
@@ -144,17 +135,15 @@ export class AnalyticsService {
   }
 
   private recordSection(id: string): void {
-    this.accesses.update((counts) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }));
     this.analytics.event('portfolio_section_access', {
       options: { send_to: ga4MeasurementId, section_id: id },
     });
   }
 
   private flushClicks(): void {
-    const total = this.clickCount();
-    const count = total - this.clicksSent;
+    const count = this.pendingClicks;
     if (!count) return;
-    this.clicksSent = total;
+    this.pendingClicks = 0;
     this.analytics.event('portfolio_click_summary', {
       options: { send_to: ga4MeasurementId, click_count: count },
     });

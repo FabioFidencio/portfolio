@@ -28,7 +28,7 @@ npm test        # unit tests
 
 ## Deploy
 
-The project is configured for Cloudflare Workers static assets in `wrangler.toml`.
+The project is configured for Cloudflare Workers in `wrangler.toml`. The Worker serves `/api/analytics` alongside the static site. A static-only GitHub Pages deployment does not provide this API.
 
 ```bash
 npm run build     # produces dist/home-page/browser
@@ -49,8 +49,10 @@ For Cloudflare Workers Builds, use `npm run build` as the build command and
 ## Analytics: Google Tag Manager and GA4
 
 `@hakimio/ngx-google-analytics` loads `GTM-PP3MCJ3X` once. The published Google tag sends `page_view`
-to `G-RKK1HFRQ9P`; the app does not send a second page view. The **Metrics** panel is a summary of
-this page load, not a report across visitors.
+to `G-RKK1HFRQ9P`; the app does not send a second page view. The **Metrics** panel fetches site-wide
+aggregates for the last 30 days (including today) from `/api/analytics`. The Worker reads those
+aggregates from the Google Analytics Data API and caches the report for 15 minutes. GA4 reporting
+may lag collection. The dashboard shows an unavailable message, not local counts, if reporting fails.
 
 | GA4 event | What it counts |
 | --- | --- |
@@ -67,6 +69,13 @@ In the GA4 web stream settings, keep the initial page view enabled, turn off pag
 browser history changes, and disable unrelated Enhanced Measurement events if you only want these
 metrics. Review user-provided data collection and consent settings in the Google tag as well. GA4
 can still generate its own session and engagement events.
+
+### Enable reporting on Cloudflare
+
+1. Enable the [Google Analytics Data API](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com) in a Google Cloud project and create a service account there. In GA4 **Admin → Property access management**, grant its email the **Viewer** role on the property that owns `G-RKK1HFRQ9P`.
+2. Set `GA4_PROPERTY_ID` to the numeric GA4 **Property ID** (not the `G-…` Measurement ID). Set `GA4_REPORT_HOSTNAMES` to the public site hostname, or a comma-separated list of production hostnames. Do not include `https://`, paths, or local test hosts. Add these as Cloudflare Worker variables, or declare them under `[vars]` in `wrangler.toml`.
+3. Store the service account JSON key as the Worker secret `GA4_SERVICE_ACCOUNT_JSON`. Use the Cloudflare dashboard or run `npx wrangler secret put GA4_SERVICE_ACCOUNT_JSON` and paste the JSON at the prompt. Do not put the key in Angular, `wrangler.toml`, or Git. For `npm run preview`, use a gitignored `.dev.vars` with the same values.
+4. In GA4 **Admin → Custom definitions**, verify the event-scoped `section_id` dimension and `click_count` metric (unit: Standard). Deploy the Worker and check `/api/analytics` on your production domain. New custom definitions can take time to appear in reports and are not retroactive.
 
 ## Where to edit content
 
