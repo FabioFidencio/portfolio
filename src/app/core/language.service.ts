@@ -2,13 +2,11 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import * as portfolio from '../portfolio.data';
 import { siteContent, type Language } from '../translations';
-import { AnalyticsService } from './analytics.service';
 
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
   private readonly titleService = inject(Title);
   private readonly metaService = inject(Meta);
-  private readonly analytics = inject(AnalyticsService);
   private readonly storageKey = 'portfolio-language';
 
   readonly language = signal<Language>(this.readInitialLanguage());
@@ -46,15 +44,6 @@ export class LanguageService {
     } catch {
       // Storage can be unavailable in private or restricted contexts.
     }
-
-    this.analytics.trackEvent(
-      'language_change',
-      {
-        language,
-        page_title: this.content().meta.title,
-      },
-      'header',
-    );
   }
 
   private readInitialLanguage(): Language {

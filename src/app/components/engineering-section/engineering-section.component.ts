@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AnalyticsService } from '../../core/analytics.service';
 import { LanguageService } from '../../core/language.service';
 import type { Feature, FeatureId } from '../../portfolio.data';
 
@@ -9,7 +8,6 @@ import type { Feature, FeatureId } from '../../portfolio.data';
 })
 export class EngineeringSectionComponent {
   private readonly languageService = inject(LanguageService);
-  private readonly analytics = inject(AnalyticsService);
 
   protected readonly content = this.languageService.content;
   protected readonly features = computed(() => this.content().engineering.features);
@@ -20,12 +18,7 @@ export class EngineeringSectionComponent {
       this.features()[0],
   );
 
-  constructor() {
-    this.analytics.trackComponentView('engineering');
-  }
-
   protected selectFeature(feature: Feature): void {
     this.selectedFeatureId.set(feature.id);
-    this.analytics.trackEvent('feature_tab', { feature: feature.id }, 'engineering');
   }
 }

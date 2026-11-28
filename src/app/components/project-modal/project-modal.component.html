@@ -1,6 +1,6 @@
 @let item = project();
 
-<div class="modal-backdrop" (click)="requestClose('backdrop')">
+<div class="modal-backdrop" (click)="close()">
   <div
     class="modal"
     role="dialog"
@@ -18,7 +18,7 @@
         class="icon-btn"
         type="button"
         [attr.aria-label]="content().modal.closeAria"
-        (click)="requestClose('button')"
+        (click)="close()"
       >
         ✕
       </button>
@@ -63,10 +63,9 @@
           [href]="item.url"
           target="_blank"
           rel="noopener noreferrer"
-          (click)="trackRepo()"
           >{{ content().work.viewRepo }} <span aria-hidden="true">↗</span></a
         >
-        <a class="btn btn-primary" [href]="mailtoHref()" (click)="trackAsk()"
+        <a class="btn btn-primary" [href]="mailtoHref()"
           >{{ content().modal.askAbout }} {{ item.name }} <span aria-hidden="true">→</span></a
         >
       </div>

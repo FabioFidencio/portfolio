@@ -83,7 +83,6 @@
                 [href]="gmail(content().contact.emailSubject)"
                 target="_blank"
                 rel="noopener noreferrer"
-                (click)="trackEmail()"
                 >{{ profile().email }}</a
               >
             </dd>
@@ -95,7 +94,6 @@
           [attr.download]="resume.fileName"
           target="_blank"
           rel="noopener noreferrer"
-          (click)="trackResume()"
           >{{ content().experience.hire.resume }} <span aria-hidden="true">↓</span></a
         >
         <p class="hire-note">{{ content().experience.hire.note }}</p>

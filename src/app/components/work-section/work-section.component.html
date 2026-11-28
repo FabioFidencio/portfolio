@@ -106,7 +106,6 @@
             [href]="featuredProject().url"
             target="_blank"
             rel="noopener noreferrer"
-            (click)="trackRepo(featuredProject())"
           >
             {{ content().work.viewRepo }} <span aria-hidden="true">↗</span>
           </a>
@@ -194,7 +193,6 @@
                 [href]="project.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                (click)="trackRepo(project)"
               >
                 {{ content().work.viewRepo }} <span aria-hidden="true">↗</span>
               </a>

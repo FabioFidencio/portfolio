@@ -46,23 +46,27 @@ For Cloudflare Workers Builds, use `npm run build` as the build command and
 - **Icon** — the browser icon is `public/favicon.svg`, an `F` monogram with the lavender accent.
   `public/favicon.ico` remains as a fallback for older browsers.
 
-## Google Analytics
+## Analytics: Google Tag Manager and GA4
 
-GA4 is implemented through `src/app/core/analytics.service.ts` and configured in
-`src/app/core/analytics.config.ts`.
+`@hakimio/ngx-google-analytics` loads `GTM-PP3MCJ3X` once. The published Google tag sends `page_view`
+to `G-RKK1HFRQ9P`; the app does not send a second page view. The **Metrics** panel is a summary of
+this page load, not a report across visitors.
 
-1. Create a GA4 web data stream and copy its Measurement ID (`G-…`).
-2. Replace `G-XXXXXXXXXX` in `src/app/core/analytics.config.ts`.
-3. Deploy. The service injects `gtag.js`, sends `page_view`, and streams every custom event.
+| GA4 event | What it counts |
+| --- | --- |
+| `page_view` | One visit per page load, including reloads. Section links do not add a visit. |
+| `portfolio_section_access` | A section link activation or two continuous seconds in view in a foreground tab. Both count as one access for the same visit to that section. Leaving and returning can count again. `section_id` identifies the section. |
+| `portfolio_click_summary` | The number of link and button activations since the last summary, in `click_count`. A nonzero batch is sent every 15 seconds and when the tab is hidden or the page is left. Individual clicks are not sent. |
 
-Every component calls `trackComponentView()` on creation and records its meaningful interactions
-(navigation, CTAs, filters, tabs, project modal, email copy, language change). The **Analytics**
-section is a live dashboard fed by the same service: page views, event count, per-component views,
-recent events, and a code sample of the implementation.
+The app sends the two `portfolio_*` events through the existing Google tag. Do not add duplicate GTM
+triggers for them. In GA4, register `section_id` as an event-scoped custom dimension and `click_count`
+as an event-scoped custom metric. Sum `click_count` to report total clicks rather than counting
+summary events. Tab-close delivery is best effort.
 
-Until a real Measurement ID is set, the site runs in **local mode** — events appear in the dashboard
-but are not sent to Google. No cookies or personal content are tracked; event parameters only carry
-component names, interface actions, and the current locale.
+In the GA4 web stream settings, keep the initial page view enabled, turn off page views based on
+browser history changes, and disable unrelated Enhanced Measurement events if you only want these
+metrics. Review user-provided data collection and consent settings in the Google tag as well. GA4
+can still generate its own session and engagement events.
 
 ## Where to edit content
 

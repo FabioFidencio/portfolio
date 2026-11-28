@@ -2,8 +2,7 @@
   <div class="container header-inner">
     <a
       class="wordmark"
-      href="#home"
-      (click)="trackNav('home')"
+      sectionLink="home"
       [attr.aria-label]="profile().name + ' — ' + profile().role + ' ' + content().ui.portfolio"
     >
       {{ profile().shortName }}<span>.</span>
@@ -13,10 +12,9 @@
       @for (item of navItems(); track item.id) {
         <a
           class="nav-link"
-          [href]="'#' + item.id"
+          [sectionLink]="item.id"
           [class.is-active]="activeSection() === item.id"
           [attr.aria-current]="activeSection() === item.id ? 'page' : null"
-          (click)="trackNav(item.id)"
         >
           {{ item.label }}
         </a>
@@ -43,10 +41,9 @@
         [attr.download]="resume.fileName"
         target="_blank"
         rel="noopener noreferrer"
-        (click)="trackResume('header')"
         >{{ content().ui.resume }}</a
       >
-      <a class="btn btn-primary btn-sm" href="#contact" (click)="trackContact('header')"
+      <a class="btn btn-primary btn-sm" sectionLink="contact" (click)="closeMenu()"
         >{{ content().ui.letsTalk }} <span aria-hidden="true">→</span></a
       >
       <button
@@ -69,17 +66,17 @@
     [attr.aria-label]="content().ui.mobileNav"
   >
     @for (item of navItems(); track item.id) {
-      <a [href]="'#' + item.id" (click)="trackMobileNav(item.id)">{{ item.label }}</a>
+      <a [sectionLink]="item.id" (click)="closeMenu()">{{ item.label }}</a>
     }
     <a
       [href]="resume.href"
       [attr.download]="resume.fileName"
       target="_blank"
       rel="noopener noreferrer"
-      (click)="trackResume('mobile-menu'); closeMenu()"
+      (click)="closeMenu()"
       >{{ content().ui.requestResume }}</a
     >
-    <a class="mobile-contact" href="#contact" (click)="trackContact('mobile-menu')"
+    <a class="mobile-contact" sectionLink="contact" (click)="closeMenu()"
       >{{ content().ui.letsTalk }} <span aria-hidden="true">→</span></a
     >
   </nav>

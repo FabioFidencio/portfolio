@@ -85,7 +85,6 @@
                     id="specimen-email"
                     type="email"
                     [placeholder]="content().design.components.emailPlaceholder"
-                    (focus)="trackInputFocus()"
                   />
                 </div>
               </div>
@@ -133,7 +132,11 @@
               </div>
               <div class="motion-caption">
                 <span>{{ content().design.motion.reduced }}</span>
-                <button class="text-btn" type="button" (click)="replayMotion()">
+                <button
+                  class="text-btn"
+                  type="button"
+                  (click)="replayMotion()"
+                >
                   {{ content().design.motion.replay }}
                 </button>
               </div>

@@ -39,15 +39,10 @@
         <strong>{{ content().hero.introStrong }}</strong> {{ content().hero.introAfter }}
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#work" (click)="trackCta('selected_work', 'work')"
+        <a class="btn btn-primary" sectionLink="work"
           >{{ content().hero.ctaWork }} <span aria-hidden="true">→</span></a
         >
-        <a
-          class="btn btn-secondary"
-          href="#experience"
-          (click)="trackCta('experience', 'experience')"
-          >{{ content().hero.ctaExperience }}</a
-        >
+        <a class="btn btn-secondary" sectionLink="experience">{{ content().hero.ctaExperience }}</a>
       </div>
       <dl class="hero-stats">
         @for (stat of content().hero.stats; track stat.label) {

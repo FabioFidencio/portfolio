@@ -1,15 +1,15 @@
 import { Component, HostListener, afterNextRender, inject, signal } from '@angular/core';
-import { AnalyticsService } from '../../core/analytics.service';
 import { LanguageService } from '../../core/language.service';
+import { SectionLinkDirective } from '../../core/section-link.directive';
 import type { Language } from '../../portfolio.data';
 
 @Component({
   selector: 'app-site-header',
+  imports: [SectionLinkDirective],
   templateUrl: './site-header.component.html',
 })
 export class SiteHeaderComponent {
   private readonly languageService = inject(LanguageService);
-  private readonly analytics = inject(AnalyticsService);
 
   protected readonly content = this.languageService.content;
   protected readonly profile = this.languageService.profile;
@@ -23,8 +23,6 @@ export class SiteHeaderComponent {
   protected readonly scrolled = signal(false);
 
   constructor() {
-    this.analytics.trackComponentView('header');
-
     afterNextRender(() => this.updateScrollState());
   }
 
@@ -39,31 +37,11 @@ export class SiteHeaderComponent {
   }
 
   protected toggleMenu(): void {
-    const isOpen = !this.menuOpen();
-    this.menuOpen.set(isOpen);
-    this.analytics.trackEvent('menu_toggle', { state: isOpen ? 'open' : 'close' }, 'header');
+    this.menuOpen.update((isOpen) => !isOpen);
   }
 
   protected closeMenu(): void {
     this.menuOpen.set(false);
-  }
-
-  protected trackNav(section: string, placement: 'desktop' | 'mobile' = 'desktop'): void {
-    this.analytics.trackEvent('nav_click', { section, placement }, 'header');
-  }
-
-  protected trackMobileNav(section: string): void {
-    this.trackNav(section, 'mobile');
-    this.closeMenu();
-  }
-
-  protected trackResume(placement: string): void {
-    this.analytics.trackEvent('resume_download', { placement }, 'header');
-  }
-
-  protected trackContact(placement: string): void {
-    this.closeMenu();
-    this.analytics.trackEvent('cta_click', { label: 'lets_talk', placement }, 'header');
   }
 
   private updateScrollState(): void {

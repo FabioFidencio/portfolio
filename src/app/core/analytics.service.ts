@@ -1,152 +1,162 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { analyticsConfig, isMeasurementIdConfigured } from './analytics.config';
+import { DOCUMENT } from '@angular/common';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { GoogleAnalyticsService } from '@hakimio/ngx-google-analytics';
+import { ga4MeasurementId } from './analytics.config';
 
-export type AnalyticsStatus = 'local' | 'loading' | 'ready' | 'error';
-export type AnalyticsParameter = string | number | boolean;
-export type AnalyticsParameters = Record<string, AnalyticsParameter>;
+const SECTION_DWELL_MS = 2_000;
+const LINK_ARRIVAL_MS = 5_000;
+const CLICK_SUMMARY_INTERVAL_MS = 15_000;
+const VISIBLE_RATIO = 0.001;
+const CONTROL_SELECTOR =
+  'a[href], button, input[type="button"], input[type="submit"], input[type="reset"], input[type="image"], [role="button"], [role="link"]';
 
-export interface AnalyticsEventEntry {
-  id: number;
-  name: string;
-  component: string;
-  parameters: AnalyticsParameters;
-  timestamp: number;
+interface SectionExposure {
+  visible: boolean;
+  counted: boolean;
+  timer?: number;
 }
-
-interface GtagWindow extends Window {
-  dataLayer?: unknown[];
-  gtag?: (...args: unknown[]) => void;
-}
-
-const MAX_LOCAL_EVENTS = 200;
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
-  readonly measurementId = analyticsConfig.measurementId;
-  readonly configured = isMeasurementIdConfigured(analyticsConfig.measurementId);
-  readonly startedAt = Date.now();
+  private readonly document = inject(DOCUMENT);
+  private readonly analytics = inject(GoogleAnalyticsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly views = signal(0);
+  private readonly clicks = signal(0);
+  private readonly accesses = signal<Record<string, number>>({});
+  private clicksSent = 0;
 
-  readonly status = signal<AnalyticsStatus>(this.configured ? 'loading' : 'local');
-  readonly events = signal<AnalyticsEventEntry[]>([]);
-  readonly componentViews = signal<Record<string, number>>({});
-
-  readonly totalEvents = computed(() => this.events().length);
-  readonly pageViews = computed(
-    () => this.events().filter((event) => event.name === 'page_view').length,
-  );
-  readonly trackedComponents = computed(() => Object.keys(this.componentViews()).length);
-  readonly maxComponentViews = computed(() =>
-    Math.max(1, ...Object.values(this.componentViews())),
+  readonly pageViews = this.views.asReadonly();
+  readonly clickCount = this.clicks.asReadonly();
+  readonly sectionAccesses = this.accesses.asReadonly();
+  readonly sectionAccessCount = computed(() =>
+    Object.values(this.sectionAccesses()).reduce((total, count) => total + count, 0),
   );
 
-  private initialized = false;
-  private nextEventId = 1;
+  start(): void {
+    const window = this.document.defaultView;
+    if (!window || this.pageViews()) return;
 
-  /** Boots the Google tag once. Safe to call from the root component. */
-  init(): void {
-    if (this.initialized || typeof window === 'undefined') {
-      return;
+    // The published Google tag already sends the landing page view.
+    this.views.set(1);
+
+    const sections = new Map<string, SectionExposure>();
+    const elements = this.document.querySelectorAll('main section[id]');
+    for (const { id } of elements) {
+      sections.set(id, { visible: false, counted: false });
     }
 
-    this.initialized = true;
-
-    if (!this.configured) {
-      this.trackPageView();
-      return;
-    }
-
-    const taggedWindow = window as GtagWindow;
-    taggedWindow.dataLayer = taggedWindow.dataLayer ?? [];
-    taggedWindow.gtag =
-      taggedWindow.gtag ??
-      ((...args: unknown[]) => {
-        taggedWindow.dataLayer?.push(args);
-      });
-
-    taggedWindow.gtag('js', new Date());
-    taggedWindow.gtag('config', this.measurementId, {
-      send_page_view: false,
-      anonymize_ip: true,
-    });
-
-    this.trackPageView();
-
-    const selector = `script[data-ga-id="${this.measurementId}"]`;
-    if (document.querySelector(selector)) {
-      this.status.set('ready');
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(this.measurementId)}`;
-    script.dataset['gaId'] = this.measurementId;
-    script.addEventListener('load', () => {
-      this.status.set('ready');
-      this.trackEvent('analytics_ready', { transport: 'gtag' }, 'analytics');
-    });
-    script.addEventListener('error', () => {
-      this.status.set('error');
-      this.trackEvent('analytics_error', { transport: 'gtag' }, 'analytics');
-    });
-    document.head.appendChild(script);
-  }
-
-  /** Sends a GA4 page_view and mirrors it into the in-page event log. */
-  trackPageView(extra: AnalyticsParameters = {}): void {
-    this.trackEvent(
-      'page_view',
-      {
-        page_location: typeof window === 'undefined' ? '' : window.location.href,
-        page_title: typeof document === 'undefined' ? '' : document.title,
-        ...extra,
-      },
-      'app-shell',
-    );
-  }
-
-  /**
-   * Called once by every component so the dashboard can prove that each one
-   * is instrumented. The component name doubles as the GA4 "component" param.
-   */
-  trackComponentView(component: string, label?: string): void {
-    this.componentViews.update((views) => ({
-      ...views,
-      [component]: (views[component] ?? 0) + 1,
-    }));
-
-    this.trackEvent(
-      'section_view',
-      label ? { component, label } : { component },
-      component,
-    );
-  }
-
-  trackEvent(name: string, parameters: AnalyticsParameters = {}, component = 'app'): void {
-    const entry: AnalyticsEventEntry = {
-      id: this.nextEventId++,
-      name,
-      component,
-      parameters,
-      timestamp: Date.now(),
+    let pendingLink: { id: string; expires: number } | undefined;
+    const stopTimer = (state: SectionExposure) => {
+      window.clearTimeout(state.timer);
+      state.timer = undefined;
     };
+    const startTimer = (id: string, state: SectionExposure) => {
+      if (this.document.hidden || !state.visible || state.counted || state.timer !== undefined) {
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        // Ignore a stale timer if the section left and re-entered before delivery.
+        updateVisibility(observer.takeRecords());
+        if (state.timer !== timer) return;
+        state.timer = undefined;
+        if (!state.visible || state.counted || this.document.hidden) return;
+        state.counted = true;
+        this.recordSection(id);
+      }, SECTION_DWELL_MS);
+      state.timer = timer;
+    };
+    const updateVisibility = (entries: IntersectionObserverEntry[]) => {
+      for (const entry of entries) {
+        const { id } = entry.target;
+        const state = sections.get(id);
+        if (!state) continue;
 
-    this.events.update((events) => [entry, ...events].slice(0, MAX_LOCAL_EVENTS));
+        const visible = entry.isIntersecting && entry.intersectionRatio >= VISIBLE_RATIO;
+        if (visible === state.visible) continue;
+        state.visible = visible;
+        if (visible) {
+          if (id === pendingLink?.id) {
+            state.counted = window.performance.now() <= pendingLink.expires;
+            pendingLink = undefined;
+          }
+          startTimer(id, state);
+        } else {
+          stopTimer(state);
+          state.counted = false;
+        }
+      }
+    };
+    const observer = new IntersectionObserver(updateVisibility, { threshold: VISIBLE_RATIO });
+    elements.forEach((element) => observer.observe(element));
 
-    if (!this.configured || typeof window === 'undefined') {
-      return;
-    }
+    const listeners = new AbortController();
+    this.document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || !(event.target instanceof Element)) return;
+      const control = event.target.closest(CONTROL_SELECTOR);
+      if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
+      this.clicks.update((count) => count + 1);
 
-    (window as GtagWindow).gtag?.('event', name, parameters);
+      // Only same-document navigation qualifies as a section access.
+      if (!(control instanceof HTMLAnchorElement) || control.hasAttribute('download') ||
+          (control.target && control.target !== '_self') ||
+          event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const target = new URL(control.href);
+      const current = window.location;
+      if (target.origin !== current.origin || target.pathname !== current.pathname ||
+          target.search !== current.search) return;
+      const id = target.hash.slice(1);
+      const state = sections.get(id);
+      if (!state) return;
 
-    if (analyticsConfig.debug) {
-      console.debug('[analytics]', name, parameters);
-    }
+      updateVisibility(observer.takeRecords());
+      if (state.counted || (pendingLink?.id === id && window.performance.now() <= pendingLink.expires)) return;
+
+      if (state.visible) {
+        stopTimer(state);
+        state.counted = true;
+        pendingLink = undefined;
+      } else {
+        // Carry link credit into its viewport exposure so that the dwell isn't counted again.
+        pendingLink = { id, expires: window.performance.now() + LINK_ARRIVAL_MS };
+      }
+      this.recordSection(id);
+    }, { capture: true, signal: listeners.signal });
+
+    this.document.addEventListener('visibilitychange', () => {
+      if (this.document.hidden) {
+        sections.forEach(stopTimer);
+        this.flushClicks();
+      } else {
+        updateVisibility(observer.takeRecords());
+        sections.forEach((state, id) => startTimer(id, state));
+      }
+    }, { signal: listeners.signal });
+    window.addEventListener('pagehide', () => this.flushClicks(), { signal: listeners.signal });
+    // Send batches during the visit so delivery does not rely on browser shutdown.
+    const clickSummaryTimer = window.setInterval(() => this.flushClicks(), CLICK_SUMMARY_INTERVAL_MS);
+    this.destroyRef.onDestroy(() => {
+      window.clearInterval(clickSummaryTimer);
+      observer.disconnect();
+      listeners.abort();
+      sections.forEach(stopTimer);
+    });
   }
 
-  /** Clears the in-page log while keeping the accumulated component counts. */
-  resetLog(): void {
-    this.events.set([]);
-    this.trackEvent('analytics_reset', { transport: this.configured ? 'gtag' : 'local' }, 'analytics');
+  private recordSection(id: string): void {
+    this.accesses.update((counts) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }));
+    this.analytics.event('portfolio_section_access', {
+      options: { send_to: ga4MeasurementId, section_id: id },
+    });
+  }
+
+  private flushClicks(): void {
+    const total = this.clickCount();
+    const count = total - this.clicksSent;
+    if (!count) return;
+    this.clicksSent = total;
+    this.analytics.event('portfolio_click_summary', {
+      options: { send_to: ga4MeasurementId, click_count: count },
+    });
   }
 }

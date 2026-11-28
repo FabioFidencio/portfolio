@@ -3,8 +3,7 @@
     <div class="footer-brand">
       <a
         class="wordmark"
-        href="#home"
-        (click)="trackNav('home')"
+        sectionLink="home"
         [attr.aria-label]="profile().name + ' — ' + content().ui.homeAria"
         >{{ profile().shortName }}<span>.</span></a
       >
@@ -17,7 +16,7 @@
     <nav class="footer-col" [attr.aria-label]="content().ui.footerNav">
       <h3>{{ content().footer.explore }}</h3>
       @for (item of navItems(); track item.id) {
-        <a [href]="'#' + item.id" (click)="trackNav(item.id)">{{ item.label }}</a>
+        <a [sectionLink]="item.id">{{ item.label }}</a>
       }
     </nav>
 
@@ -27,21 +26,18 @@
         [href]="profile().github"
         target="_blank"
         rel="noopener noreferrer"
-        (click)="trackSocial('github')"
         >{{ content().contact.github }} ↗</a
       >
       <a
         [href]="profile().linkedin"
         target="_blank"
         rel="noopener noreferrer"
-        (click)="trackSocial('linkedin')"
         >{{ content().contact.linkedin }} ↗</a
       >
       <a
         [href]="gmail(content().contact.emailSubject)"
         target="_blank"
         rel="noopener noreferrer"
-        (click)="trackSocial('email')"
         >{{ content().contact.email }} ↗</a
       >
     </div>
@@ -59,6 +55,6 @@
   <div class="container footer-bottom">
     <span>© {{ currentYear }} {{ profile().name }}. {{ content().footer.rights }}</span>
     <span>{{ content().footer.designed }}</span>
-    <a href="#home" (click)="trackBackToTop()">{{ content().footer.backToTop }}</a>
+    <a sectionLink="home">{{ content().footer.backToTop }}</a>
   </div>
 </footer>

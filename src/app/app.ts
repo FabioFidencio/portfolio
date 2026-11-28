@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, HostListener, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, HostListener, afterNextRender, inject, signal } from '@angular/core';
 import { AnalyticsSectionComponent } from './components/analytics-section/analytics-section.component';
 import { ContactSectionComponent } from './components/contact-section/contact-section.component';
 import { DesignSectionComponent } from './components/design-section/design-section.component';
@@ -12,9 +12,11 @@ import { StackStripComponent } from './components/stack-strip/stack-strip.compon
 import { WorkSectionComponent } from './components/work-section/work-section.component';
 import { AnalyticsService } from './core/analytics.service';
 import { LanguageService } from './core/language.service';
+import { SectionLinkDirective } from './core/section-link.directive';
 
 @Component({
   imports: [
+    SectionLinkDirective,
     SiteHeaderComponent,
     HeroSectionComponent,
     StackStripComponent,
@@ -38,8 +40,7 @@ export class App implements AfterViewInit {
   protected readonly scrollProgress = signal(0);
 
   constructor() {
-    this.analytics.init();
-    this.analytics.trackComponentView('app-shell');
+    afterNextRender(() => this.analytics.start());
   }
 
   ngAfterViewInit(): void {
