@@ -37,6 +37,7 @@ test('reads the property using a signed read-only token, publishes aggregates, a
   const ctx = { waitUntil() {} };
   const fetch = t.mock.method(globalThis, 'fetch', async (url, request) => {
     if (url === 'https://oauth2.googleapis.com/token') {
+      assert.equal(request.redirect, 'manual');
       const [header, payload, signature] = request.body.get('assertion').split('.');
       const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
       assert.equal(claims.iss, 'reports@example.iam.gserviceaccount.com');
@@ -47,6 +48,7 @@ test('reads the property using a signed read-only token, publishes aggregates, a
     }
     assert.equal(url, 'https://analyticsdata.googleapis.com/v1beta/properties/123456789:batchRunReports');
     assert.equal(request.headers.Authorization, 'Bearer test-token');
+    assert.equal(request.redirect, 'manual');
     const { requests } = JSON.parse(request.body);
     assert.deepEqual(requests.map(({ metrics }) => metrics[0].name), [
       'eventCount', 'customEvent:click_count', 'eventCount',

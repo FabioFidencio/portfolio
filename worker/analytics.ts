@@ -74,7 +74,8 @@ async function getAccessToken(account: ServiceAccount): Promise<string> {
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion: `${message}.${base64url(new Uint8Array(signature))}`,
     }),
-    redirect: 'error',
+    // Workers rejects `redirect: 'error'`; manual surfaces a 3xx as a failed response.
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000),
   });
   const { access_token } = await readJson<{ access_token?: string }>(response, 'Google OAuth');
@@ -134,7 +135,7 @@ export async function loadAnalytics(env: AnalyticsEnv): Promise<AnalyticsSummary
       reportRequest(hostnames, [CLICK_SUMMARY], 'customEvent:click_count'),
       reportRequest(hostnames, [SECTION_ACCESS], 'eventCount', 'customEvent:section_id'),
     ] }),
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000),
   });
   const { reports } = await readJson<{ reports: Report[] }>(response, 'Google Analytics Data API');
