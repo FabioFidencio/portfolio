@@ -65,8 +65,13 @@
           rel="noopener noreferrer"
           >{{ content().work.viewRepo }} <span aria-hidden="true">↗</span></a
         >
-        <a class="btn btn-primary" [href]="mailtoHref()"
-          >{{ content().modal.askAbout }} {{ item.name }} <span aria-hidden="true">→</span></a
+        <a
+          class="btn btn-primary"
+          data-analytics-action="email-compose"
+          [href]="projectEmailHref()"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ content().modal.askAbout }} {{ item.name }} <span aria-hidden="true">↗</span></a
         >
       </div>
     </div>

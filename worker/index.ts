@@ -27,7 +27,8 @@ export default {
     }
 
     // The report is fixed: callers cannot change the property, filters, or cache key via query parameters.
-    const cacheKey = new Request(new URL(REPORT_PATH, url.origin));
+    // Version the internal key so responses without the action counters are not reused.
+    const cacheKey = new Request(new URL(`${REPORT_PATH}?schema=2`, url.origin));
     // Cloudflare adds `default` to the CacheStorage interface.
     const cache = (caches as CacheStorage & { default: Cache }).default;
     const cached = await cache.match(cacheKey);

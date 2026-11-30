@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { LanguageService } from '../../core/language.service';
-import { gmailCompose } from '../../core/links';
 
 @Component({
   selector: 'app-contact-section',
@@ -12,7 +11,8 @@ export class ContactSectionComponent {
   protected readonly content = this.languageService.content;
   protected readonly profile = this.languageService.profile;
   protected readonly copied = signal(false);
-  protected readonly gmail = (subject: string) => gmailCompose(this.profile().email, subject);
+  protected readonly portfolioEmailHref = this.languageService.portfolioEmailHref;
+  protected readonly portfolioMailtoHref = this.languageService.portfolioMailtoHref;
 
   protected async copyEmail(): Promise<void> {
     const email = this.profile().email;

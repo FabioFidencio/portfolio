@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LanguageService } from '../../core/language.service';
-import { mailto } from '../../core/links';
+import { gmailCompose } from '../../core/links';
 import type { Project } from '../../portfolio.data';
 
 @Component({
@@ -26,8 +26,8 @@ export class ProjectModalComponent implements OnDestroy {
 
   protected readonly content = this.languageService.content;
   protected readonly profile = this.languageService.profile;
-  protected readonly mailtoHref = computed(() =>
-    mailto(
+  protected readonly projectEmailHref = computed(() =>
+    gmailCompose(
       this.profile().email,
       `${this.content().modal.caseStudySubject} ${this.project().name}`,
     ),

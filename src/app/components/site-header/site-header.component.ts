@@ -14,6 +14,7 @@ export class SiteHeaderComponent {
   protected readonly content = this.languageService.content;
   protected readonly profile = this.languageService.profile;
   protected readonly resume = this.languageService.resume;
+  protected readonly portfolioEmailHref = this.languageService.portfolioEmailHref;
   protected readonly navItems = this.languageService.navItems;
   protected readonly language = this.languageService.language;
   protected readonly languageOptions = this.languageService.languageOptions;

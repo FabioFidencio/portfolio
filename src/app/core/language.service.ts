@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { gmailCompose, mailto } from './links';
 import * as portfolio from '../portfolio.data';
 import { siteContent, type Language } from '../translations';
 
@@ -16,6 +17,12 @@ export class LanguageService {
     ...portfolio.profile,
     ...this.content().profile,
   }));
+  readonly portfolioEmailHref = computed(() =>
+    gmailCompose(this.profile().email, this.content().contact.emailSubject),
+  );
+  readonly portfolioMailtoHref = computed(() =>
+    mailto(this.profile().email, this.content().contact.emailSubject),
+  );
   readonly resume = portfolio.resume;
 
   readonly languageOptions: ReadonlyArray<{

@@ -9,7 +9,8 @@
       <div class="cta-actions">
         <a
           class="btn btn-primary"
-          [href]="gmail(content().contact.emailSubject)"
+          data-analytics-action="email-compose"
+          [href]="portfolioEmailHref()"
           target="_blank"
           rel="noopener noreferrer"
           >{{ content().contact.emailCta }} <span aria-hidden="true">↗</span></a
@@ -39,10 +40,9 @@
           >{{ content().contact.linkedin }} <span aria-hidden="true">↗</span></a
         >
         <a
-          [href]="gmail(content().contact.emailSubject)"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ content().contact.email }} <span aria-hidden="true">↗</span></a
+          data-analytics-action="email-compose"
+          [href]="portfolioMailtoHref()"
+          >{{ content().contact.emailApp }}</a
         >
         <span class="cta-email">{{ profile().email }}</span>
       </div>

@@ -80,7 +80,8 @@
             <dt>{{ content().experience.hire.contactLabel }}</dt>
             <dd>
               <a
-                [href]="gmail(content().contact.emailSubject)"
+                data-analytics-action="email-compose"
+                [href]="portfolioEmailHref()"
                 target="_blank"
                 rel="noopener noreferrer"
                 >{{ profile().email }}</a
@@ -90,6 +91,7 @@
         </dl>
         <a
           class="btn btn-primary"
+          data-analytics-action="resume-download"
           [href]="resume.href"
           [attr.download]="resume.fileName"
           target="_blank"

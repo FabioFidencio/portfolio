@@ -62,8 +62,20 @@ test('reads the property using a signed read-only token, publishes aggregates, a
       assert.equal(filter.fieldName, 'hostName');
       assert.deepEqual(filter.inListFilter.values, ['portfolio.example']);
     }
+    assert.deepEqual(requests[0].dimensionFilter.andGroup.expressions[1].filter, {
+      fieldName: 'eventName',
+      inListFilter: {
+        values: ['page_view', 'portfolio_section_access', 'portfolio_resume_download', 'portfolio_email_compose'],
+        caseSensitive: true,
+      },
+    });
     return Response.json({ reports: [
-      { rows: [row(1200, 'page_view'), row(10, 'portfolio_section_access')] },
+      { rows: [
+        row(6, 'portfolio_email_compose'),
+        row(1200, 'page_view'),
+        row(9, 'portfolio_resume_download'),
+        row(10, 'portfolio_section_access'),
+      ] },
       { rows: [row(52)] },
       { rows: [row(7, 'work'), row(3, '(not set)')] },
     ] });
@@ -75,11 +87,39 @@ test('reads the property using a signed read-only token, publishes aggregates, a
   const { updatedAt, ...report } = await result.json();
   assert(Number.isFinite(Date.parse(updatedAt)));
   assert.deepEqual(report, {
-    pageViews: 1200, totalClicks: 52, sectionAccessCount: 10, sectionAccesses: { work: 7 }, days: 30,
+    pageViews: 1200,
+    totalClicks: 52,
+    resumeDownloadClicks: 9,
+    emailComposeClicks: 6,
+    sectionAccessCount: 10,
+    sectionAccesses: { work: 7 },
+    days: 30,
   });
   const cached = await worker.fetch(new Request(`${endpoint}?property=999`), env, ctx);
   assert.deepEqual(await cached.json(), { ...report, updatedAt });
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('returns zero for new actions with no GA4 rows and ignores reports cached before the update', async (t) => {
+  mockCache(t);
+  await caches.default.put(new Request(endpoint), Response.json({ pageViews: 999 }));
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url === 'https://oauth2.googleapis.com/token') {
+      return Response.json({ access_token: 'test-token' });
+    }
+    return Response.json({ reports: [
+      { rows: [row(12, 'page_view')] },
+      { rows: [row(3)] },
+      {},
+    ] });
+  });
+
+  const result = await worker.fetch(new Request(endpoint), env, { waitUntil() {} });
+  assert.equal(result.status, 200);
+  const report = await result.json();
+  assert.equal(report.pageViews, 12);
+  assert.equal(report.resumeDownloadClicks, 0);
+  assert.equal(report.emailComposeClicks, 0);
 });
 
 test('returns unavailable instead of fake totals if reporting is not configured', async (t) => {

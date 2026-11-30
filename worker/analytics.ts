@@ -9,6 +9,8 @@ const SECTION_IDS = new Set([
 const PAGE_VIEW = 'page_view';
 const SECTION_ACCESS = 'portfolio_section_access';
 const CLICK_SUMMARY = 'portfolio_click_summary';
+const RESUME_DOWNLOAD = 'portfolio_resume_download';
+const EMAIL_COMPOSE = 'portfolio_email_compose';
 
 export interface AnalyticsEnv {
   GA4_PROPERTY_ID?: string;
@@ -31,6 +33,8 @@ interface Report {
 export interface AnalyticsSummary {
   pageViews: number;
   totalClicks: number;
+  resumeDownloadClicks: number;
+  emailComposeClicks: number;
   sectionAccessCount: number;
   sectionAccesses: Record<string, number>;
   days: number;
@@ -131,7 +135,12 @@ export async function loadAnalytics(env: AnalyticsEnv): Promise<AnalyticsSummary
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ requests: [
-      reportRequest(hostnames, [PAGE_VIEW, SECTION_ACCESS], 'eventCount', 'eventName'),
+      reportRequest(
+        hostnames,
+        [PAGE_VIEW, SECTION_ACCESS, RESUME_DOWNLOAD, EMAIL_COMPOSE],
+        'eventCount',
+        'eventName',
+      ),
       reportRequest(hostnames, [CLICK_SUMMARY], 'customEvent:click_count'),
       reportRequest(hostnames, [SECTION_ACCESS], 'eventCount', 'customEvent:section_id'),
     ] }),
@@ -153,6 +162,8 @@ export async function loadAnalytics(env: AnalyticsEnv): Promise<AnalyticsSummary
   return {
     pageViews: totals.get(PAGE_VIEW) ?? 0,
     totalClicks: count(clicks.rows?.[0]),
+    resumeDownloadClicks: totals.get(RESUME_DOWNLOAD) ?? 0,
+    emailComposeClicks: totals.get(EMAIL_COMPOSE) ?? 0,
     sectionAccessCount: totals.get(SECTION_ACCESS) ?? 0,
     sectionAccesses,
     days: REPORT_DAYS,

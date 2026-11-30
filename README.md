@@ -1,7 +1,7 @@
 # Fabio — Frontend Developer Portfolio
 
 A dark, Linear-inspired single-page portfolio built with Angular 22. The page presents selected
-work, capabilities, implementation patterns, a live analytics dashboard, a design-system specimen,
+work, capabilities, examples of my approach, a live analytics dashboard, a design-system specimen,
 experience, and hiring details for frontend roles.
 
 ## Stack
@@ -52,18 +52,23 @@ For Cloudflare Workers Builds, use `npm run build` as the build command and
 to `G-RKK1HFRQ9P`; the app does not send a second page view. The **Metrics** panel fetches site-wide
 aggregates for the last 30 days (including today) from `/api/analytics`. The Worker reads those
 aggregates from the Google Analytics Data API and caches the report for 15 minutes. GA4 reporting
-may lag collection. The dashboard shows an unavailable message, not local counts, if reporting fails.
+may lag collection, so recent actions may not appear right away. The dashboard shows an unavailable
+message, not local counts, if reporting fails.
 
 | GA4 event | What it counts |
 | --- | --- |
 | `page_view` | One visit per page load, including reloads. Section links do not add a visit. |
 | `portfolio_section_access` | A section link activation or two continuous seconds in view in a foreground tab. Both count as one access for the same visit to that section. Leaving and returning can count again. `section_id` identifies the section. |
-| `portfolio_click_summary` | The number of link and button activations since the last summary, in `click_count`. A nonzero batch is sent every 15 seconds and when the tab is hidden or the page is left. Individual clicks are not sent. |
+| `portfolio_click_summary` | The number of link and button activations since the last summary, in `click_count`. A nonzero batch is sent every 15 seconds and when the tab is hidden or the page is left. |
+| `portfolio_resume_download` | One event per click on a résumé download link, not a confirmation that the download completed. |
+| `portfolio_email_compose` | One event per click on a Gmail compose or `mailto:` link, not a confirmation that a message was sent or read. The event does not include the recipient, subject, or link URL. |
 
-The app sends the two `portfolio_*` events through the existing Google tag. Do not add duplicate GTM
+The app sends the `portfolio_*` events through the existing Google tag. Do not add duplicate GTM
 triggers for them. In GA4, register `section_id` as an event-scoped custom dimension and `click_count`
 as an event-scoped custom metric. Sum `click_count` to report total clicks rather than counting
-summary events. Tab-close delivery is best effort.
+summary events: résumé and email clicks are already included in that total. The two new counters use
+GA4's standard event count and start collecting when the update is deployed. Tab-close delivery is
+best effort.
 
 In the GA4 web stream settings, keep the initial page view enabled, turn off page views based on
 browser history changes, and disable unrelated Enhanced Measurement events if you only want these
@@ -84,9 +89,9 @@ Personal details live in `src/app/portfolio.data.ts`:
 - `profile` — name, email, GitHub, LinkedIn
 - `resume` — downloadable résumé: drop your PDF at `public/resume/fabio-fidencio-resume.pdf`
   (or paste any hosted URL into `href`); `fileName` controls the saved file name
-- Email CTAs open a pre-filled Gmail compose window (subject: work partnership); the address comes
-  from `profile.email`, and résumé buttons now download the PDF instead of emailing a request
-- `featureCode` — shared syntax-highlighted code samples
+- Email buttons open a Gmail draft in a new tab with the address from `profile.email` and a
+  localized subject about the portfolio. Project dialogs include the project name in the subject.
+  The contact section also offers a link to the visitor's email app and a copy-address button.
 - `chartBars` — dashboard chart data
 
 All site copy and localized content live in `src/app/translations.ts`:
@@ -95,7 +100,7 @@ All site copy and localized content live in `src/app/translations.ts`:
 - `meta`, `ui`, `profile` — titles, interface labels, role, availability, location
 - `projects` — the two real GitHub projects, case studies, results, stacks, and modal content
 - `skills` — capability grid, filters (including AI and data), categories, and descriptions
-- `engineering` — implementation tabs, code descriptions, architecture cards, principles
+- `engineering` — “How I work” examples and links to the relevant portfolio sections
 - `analytics` — dashboard labels, status copy, setup notes
 - `design` — token list, specimen labels, component and motion previews
 - `experience` — career timeline from CISS (2017) through Eletrisul and Ítalo, plus hiring card copy
@@ -132,7 +137,7 @@ and the description/Open Graph meta tags.
 - `src/app/components/work-section/` — selected work and project case-study modal host
 - `src/app/components/project-modal/` — accessible case-study dialog and focus management
 - `src/app/components/skills-section/` — capability list and category filters
-- `src/app/components/engineering-section/` — implementation tabs, architecture, principles
+- `src/app/components/engineering-section/` — “How I work” cards
 - `src/app/components/analytics-section/` — live GA4-style dashboard and implementation sample
 - `src/app/components/design-section/` — design-system specimen
 - `src/app/components/experience-section/` — timeline and hiring card

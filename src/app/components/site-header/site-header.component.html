@@ -37,14 +37,21 @@
       </div>
       <a
         class="btn btn-secondary btn-sm header-resume"
+        data-analytics-action="resume-download"
         [href]="resume.href"
         [attr.download]="resume.fileName"
         target="_blank"
         rel="noopener noreferrer"
         >{{ content().ui.resume }}</a
       >
-      <a class="btn btn-primary btn-sm" sectionLink="contact" (click)="closeMenu()"
-        >{{ content().ui.letsTalk }} <span aria-hidden="true">→</span></a
+      <a
+        class="btn btn-primary btn-sm"
+        data-analytics-action="email-compose"
+        [href]="portfolioEmailHref()"
+        target="_blank"
+        rel="noopener noreferrer"
+        (click)="closeMenu()"
+        >{{ content().ui.letsTalk }} <span aria-hidden="true">↗</span></a
       >
       <button
         class="menu-toggle"
@@ -69,6 +76,7 @@
       <a [sectionLink]="item.id" (click)="closeMenu()">{{ item.label }}</a>
     }
     <a
+      data-analytics-action="resume-download"
       [href]="resume.href"
       [attr.download]="resume.fileName"
       target="_blank"
@@ -76,8 +84,14 @@
       (click)="closeMenu()"
       >{{ content().ui.requestResume }}</a
     >
-    <a class="mobile-contact" sectionLink="contact" (click)="closeMenu()"
-      >{{ content().ui.letsTalk }} <span aria-hidden="true">→</span></a
+    <a
+      class="mobile-contact"
+      data-analytics-action="email-compose"
+      [href]="portfolioEmailHref()"
+      target="_blank"
+      rel="noopener noreferrer"
+      (click)="closeMenu()"
+      >{{ content().ui.letsTalk }} <span aria-hidden="true">↗</span></a
     >
   </nav>
 </header>

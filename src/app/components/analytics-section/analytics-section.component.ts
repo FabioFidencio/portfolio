@@ -4,6 +4,8 @@ import { LanguageService } from '../../core/language.service';
 type AnalyticsReport = {
   pageViews: number;
   totalClicks: number;
+  resumeDownloadClicks: number;
+  emailComposeClicks: number;
   sectionAccessCount: number;
   sectionAccesses: Record<string, number>;
   days: number;
@@ -28,10 +30,21 @@ function isAnalyticsReport(value: unknown): value is AnalyticsReport {
     return false;
   }
 
-  const { pageViews, totalClicks, sectionAccessCount, sectionAccesses, days, updatedAt } = value;
+  const {
+    pageViews,
+    totalClicks,
+    resumeDownloadClicks,
+    emailComposeClicks,
+    sectionAccessCount,
+    sectionAccesses,
+    days,
+    updatedAt,
+  } = value;
   return (
     isCount(pageViews) &&
     isCount(totalClicks) &&
+    isCount(resumeDownloadClicks) &&
+    isCount(emailComposeClicks) &&
     isCount(sectionAccessCount) &&
     isRecord(sectionAccesses) &&
     Object.values(sectionAccesses).every(isCount) &&
@@ -92,6 +105,7 @@ export class AnalyticsSectionComponent {
     try {
       const response = await fetch('/api/analytics', {
         mode: 'same-origin',
+        cache: 'no-cache',
         headers: { Accept: 'application/json' },
         signal,
       });

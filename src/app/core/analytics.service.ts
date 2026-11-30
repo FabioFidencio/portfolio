@@ -9,6 +9,8 @@ const CLICK_SUMMARY_INTERVAL_MS = 15_000;
 const VISIBLE_RATIO = 0.001;
 const CONTROL_SELECTOR =
   'a[href], button, input[type="button"], input[type="submit"], input[type="reset"], input[type="image"], [role="button"], [role="link"]';
+const RESUME_DOWNLOAD = 'portfolio_resume_download';
+const EMAIL_COMPOSE = 'portfolio_email_compose';
 
 interface SectionExposure {
   visible: boolean;
@@ -88,8 +90,17 @@ export class AnalyticsService {
       if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
       this.pendingClicks += 1;
 
+      if (!(control instanceof HTMLAnchorElement)) return;
+      // Send these actions immediately; opening an email client can take the page out of focus.
+      const action = control.dataset['analyticsAction'];
+      if (action === 'resume-download' || action === 'email-compose') {
+        this.analytics.event(action === 'resume-download' ? RESUME_DOWNLOAD : EMAIL_COMPOSE, {
+          options: { send_to: ga4MeasurementId },
+        });
+      }
+
       // Only same-document navigation qualifies as a section access.
-      if (!(control instanceof HTMLAnchorElement) || control.hasAttribute('download') ||
+      if (control.hasAttribute('download') ||
           (control.target && control.target !== '_self') ||
           event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = new URL(control.href);

@@ -35,7 +35,8 @@
         >{{ content().contact.linkedin }} ↗</a
       >
       <a
-        [href]="gmail(content().contact.emailSubject)"
+        data-analytics-action="email-compose"
+        [href]="portfolioEmailHref()"
         target="_blank"
         rel="noopener noreferrer"
         >{{ content().contact.email }} ↗</a

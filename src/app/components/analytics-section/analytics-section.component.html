@@ -8,11 +8,41 @@
         </p>
         <h2 id="analytics-heading">{{ content().analytics.heading }}</h2>
       </div>
-      <p class="section-lede">{{ lede() }}</p>
+      <p class="section-lede">{{ content().analytics.intro }}</p>
+    </div>
+
+    <div class="analytics-guide">
+      <h3 class="analytics-subheading">{{ content().analytics.guideTitle }}</h3>
+      <ol class="analytics-guide-steps" role="list">
+        @for (step of content().analytics.guideSteps; track $index) {
+          <li class="card analytics-guide-step">
+            <span class="analytics-step-number" aria-hidden="true">0{{ $index + 1 }}</span>
+            <h4>{{ step.title }}</h4>
+            <p>{{ step.body }}</p>
+          </li>
+        }
+      </ol>
     </div>
 
     @let current = state();
     <div class="card">
+      <div class="analytics-report-head">
+        <h3 class="analytics-subheading">{{ content().analytics.reportTitle }}</h3>
+        <p>{{ lede() }}</p>
+      </div>
+      <p class="analytics-notice">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.25" />
+          <path
+            d="M8 4.75v3.5l2 1.25"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ content().analytics.delayNote }}
+      </p>
       <div role="status">
         @if (current.status === 'loading') {
           <p class="analytics-status">{{ content().analytics.loading }}</p>
@@ -38,8 +68,23 @@
           </div>
         </dl>
 
+        <div class="analytics-breakdown analytics-actions">
+          <h4>{{ content().analytics.actionsTitle }}</h4>
+          <dl class="analytics-metrics analytics-action-metrics">
+            <div class="analytics-metric">
+              <dt>{{ content().analytics.metricResumeDownloadClicks }}</dt>
+              <dd>{{ format.format(current.report.resumeDownloadClicks) }}</dd>
+            </div>
+            <div class="analytics-metric">
+              <dt>{{ content().analytics.metricEmailComposeClicks }}</dt>
+              <dd>{{ format.format(current.report.emailComposeClicks) }}</dd>
+            </div>
+          </dl>
+          <p>{{ content().analytics.actionsNote }}</p>
+        </div>
+
         <div class="analytics-breakdown">
-          <h3>{{ content().analytics.sectionsTitle }}</h3>
+          <h4>{{ content().analytics.sectionsTitle }}</h4>
           @if (sectionRows().length) {
             <dl class="analytics-section-list">
               @for (row of sectionRows(); track row.id) {
