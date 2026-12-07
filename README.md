@@ -55,6 +55,10 @@ aggregates from the Google Analytics Data API and caches the report for 15 minut
 may lag collection, so recent actions may not appear right away. The dashboard shows an unavailable
 message, not local counts, if reporting fails.
 
+Append `?demo=1` to any site URL to preview the dashboard with clearly labelled sample data. This is
+useful for screenshots and local development before real traffic accumulates; the badge and notice
+mark the figures as illustrative, so the preview never presents invented numbers as real traffic.
+
 | GA4 event | What it counts |
 | --- | --- |
 | `page_view` | One visit per page load, including reloads. Section links do not add a visit. |

@@ -27,22 +27,43 @@
     @let current = state();
     <div class="card">
       <div class="analytics-report-head">
-        <h3 class="analytics-subheading">{{ content().analytics.reportTitle }}</h3>
+        <div class="analytics-report-title">
+          <h3 class="analytics-subheading">{{ content().analytics.reportTitle }}</h3>
+          @if (current.status === 'ready' && current.demo) {
+            <span class="analytics-demo-badge">{{ content().analytics.demoBadge }}</span>
+          }
+        </div>
         <p>{{ lede() }}</p>
       </div>
-      <p class="analytics-notice">
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.25" />
-          <path
-            d="M8 4.75v3.5l2 1.25"
-            stroke="currentColor"
-            stroke-width="1.25"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        {{ content().analytics.delayNote }}
-      </p>
+      @if (current.status === 'ready' && current.demo) {
+        <p class="analytics-notice analytics-notice-demo">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.25" />
+            <path
+              d="M8 4.75v3.5l2 1.25"
+              stroke="currentColor"
+              stroke-width="1.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          {{ content().analytics.demoNote }}
+        </p>
+      } @else {
+        <p class="analytics-notice">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.25" />
+            <path
+              d="M8 4.75v3.5l2 1.25"
+              stroke="currentColor"
+              stroke-width="1.25"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          {{ content().analytics.delayNote }}
+        </p>
+      }
       <div role="status">
         @if (current.status === 'loading') {
           <p class="analytics-status">{{ content().analytics.loading }}</p>

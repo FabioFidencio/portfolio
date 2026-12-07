@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { LanguageService } from '../../core/language.service';
 
@@ -15,7 +16,32 @@ type AnalyticsReport = {
 type AnalyticsState =
   | { status: 'loading' }
   | { status: 'unavailable' }
-  | { status: 'ready'; report: AnalyticsReport };
+  | { status: 'ready'; report: AnalyticsReport; demo: boolean };
+
+// Illustrative figures for the ?demo=1 preview. Always labelled as sample data in the UI.
+const DEMO_REPORT: Omit<AnalyticsReport, 'updatedAt'> = {
+  pageViews: 1_284,
+  totalClicks: 96,
+  resumeDownloadClicks: 18,
+  emailComposeClicks: 7,
+  sectionAccessCount: 2_140,
+  sectionAccesses: {
+    home: 486,
+    stack: 312,
+    work: 421,
+    skills: 168,
+    engineering: 197,
+    analytics: 143,
+    design: 129,
+    experience: 176,
+    contact: 108,
+  },
+  days: 30,
+};
+
+function createDemoReport(): AnalyticsReport {
+  return { ...DEMO_REPORT, updatedAt: new Date().toISOString() };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -60,6 +86,7 @@ function isAnalyticsReport(value: unknown): value is AnalyticsReport {
   templateUrl: './analytics-section.component.html',
 })
 export class AnalyticsSectionComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly language = inject(LanguageService);
   private readonly analyticsState = signal<AnalyticsState>({ status: 'loading' });
 
@@ -102,6 +129,13 @@ export class AnalyticsSectionComponent {
   }
 
   private async loadAnalytics(signal: AbortSignal): Promise<void> {
+    if (this.isDemoPreview()) {
+      if (!signal.aborted) {
+        this.analyticsState.set({ status: 'ready', report: createDemoReport(), demo: true });
+      }
+      return;
+    }
+
     try {
       const response = await fetch('/api/analytics', {
         mode: 'same-origin',
@@ -120,12 +154,17 @@ export class AnalyticsSectionComponent {
       }
 
       if (!signal.aborted) {
-        this.analyticsState.set({ status: 'ready', report });
+        this.analyticsState.set({ status: 'ready', report, demo: false });
       }
     } catch {
       if (!signal.aborted) {
         this.analyticsState.set({ status: 'unavailable' });
       }
     }
+  }
+
+  private isDemoPreview(): boolean {
+    const search = this.document.defaultView?.location.search;
+    return !!search && new URLSearchParams(search).get('demo') === '1';
   }
 }

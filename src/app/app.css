@@ -2426,6 +2426,24 @@ app-root :focus-visible {
   padding: 20px 24px;
 }
 
+.analytics-report-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.analytics-demo-badge {
+  border: 1px solid var(--primary-hover);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--primary-hover);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .analytics-report-head p {
   color: var(--ink-subtle);
   font-size: 13px;
